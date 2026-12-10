@@ -28,7 +28,8 @@ import java.time.format.DateTimeFormatter;
 public class Server {
     static final DataStore store = new DataStore();
     static final TokenRegistry tokens = new TokenRegistry();
-    static final int PORT = 3000;
+    // hosting platforms (Render etc.) assign the port via the PORT env variable
+    static final int PORT = Integer.parseInt(System.getenv().getOrDefault("PORT", "3000"));
 
     public static void main(String[] args) throws IOException {
         String dataDir = "data";

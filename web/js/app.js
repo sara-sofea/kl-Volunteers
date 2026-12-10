@@ -1,5 +1,6 @@
 // KLVolunteers.my — shared client library
-const API = 'http://localhost:3000';
+// Use the same origin the page is served from (works locally AND on Render)
+const API = location.origin;
 
 const CATS = {
   community: { emoji: '🤝', color: '#F43F5E', en: 'Community', bm: 'Komuniti' },
