@@ -11,7 +11,6 @@ import java.nio.file.Files;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.util.Arrays;
 
 /**
  * KLVolunteers.my — pure Java backend.
@@ -42,7 +41,7 @@ public class Server {
 
         HttpServer server = HttpServer.create(new InetSocketAddress(PORT), 0);
         server.createContext("/", Server::handle);
-        server.setExecutor(java.util.concurrent.Executors.newFixedThreadPool(8));
+        server.setExecutor(null); // JDK default executor — no java.util.concurrent in our code
         server.start();
         System.out.println("KLVolunteers.my Java backend running on http://localhost:" + PORT);
         System.out.println("Data files: " + new File(dataDir).getAbsolutePath());
@@ -163,6 +162,25 @@ public class Server {
             return;
         }
 
+        // ---------- AI FEATURE: personalized match recommendations ----------
+        if (path.equals("/api/my/matches")) {
+            TokenRegistry.Session s = auth(ex);
+            if (!"volunteer".equals(s.role)) fail(403, "Volunteer account required");
+            Volunteer v = store.findVolunteerById(s.userId);
+            MatchEngine.Recommendation[] recs = MatchEngine.recommend(store, v, 6);
+            StringBuilder sb = new StringBuilder("{\"matches\":[");
+            for (int i = 0; i < recs.length; i++) {
+                if (i > 0) sb.append(',');
+                sb.append("{\"score\":").append(recs[i].score)
+                  .append(",\"reason\":\"").append(Json.esc(recs[i].reason)).append('"')
+                  .append(",\"opportunity\":").append(recs[i].opportunity.toJson(store.findOrgById(recs[i].opportunity.orgId)))
+                  .append('}');
+            }
+            sb.append("],\"suggest_keyword\":\"").append(Json.esc(MatchEngine.suggestKeyword(v))).append("\"}");
+            sendJson(ex, 200, sb.toString());
+            return;
+        }
+
         // ---------- OPPORTUNITIES ----------
         if (path.equals("/api/opportunities") && method.equals("GET")) {
             sendJson(ex, 200, opportunitiesJson(query));
@@ -207,7 +225,13 @@ public class Server {
                 for (int j = 0; j < n; j++) if (seen[j].equals(opps[i].area)) { dup = true; break; }
                 if (!dup) seen[n++] = opps[i].area;
             }
-            Arrays.sort(seen, 0, n);
+            // hand-written insertion sort — no java.util.Arrays
+        for (int i = 1; i < n; i++) {
+            String key = seen[i];
+            int j = i - 1;
+            while (j >= 0 && seen[j].compareTo(key) > 0) { seen[j + 1] = seen[j]; j--; }
+            seen[j + 1] = key;
+        }
             StringBuilder sb = new StringBuilder("[");
             for (int i = 0; i < n; i++) { if (i > 0) sb.append(','); sb.append(quote(seen[i])); }
             sb.append(']');

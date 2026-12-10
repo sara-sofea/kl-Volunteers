@@ -121,7 +121,7 @@ public class CertificatePdf {
     }
 
     private static String fmt(double d) {
-        return String.format(java.util.Locale.ROOT, "%.1f", d);
+        return fixed1(d);
     }
 
     private static String hex(String hexColor) {
@@ -129,11 +129,26 @@ public class CertificatePdf {
         int r = Integer.parseInt(h.substring(0, 2), 16);
         int g = Integer.parseInt(h.substring(2, 4), 16);
         int b = Integer.parseInt(h.substring(4, 6), 16);
-        return String.format(java.util.Locale.ROOT, "%.3f %.3f %.3f", r / 255.0, g / 255.0, b / 255.0);
+        return fixed3(r / 255.0) + " " + fixed3(g / 255.0) + " " + fixed3(b / 255.0);
     }
 
     private static String escape(String s) {
         return s.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)");
+    }
+
+    /** one-decimal fixed format, hand-built (no java.util). */
+    private static String fixed1(double d) {
+        int tenths = (int) Math.round(d * 10);
+        return (tenths / 10) + "." + Math.abs(tenths % 10);
+    }
+
+    /** three-decimal fixed format, hand-built (no java.util). */
+    private static String fixed3(double d) {
+        int thousandths = (int) Math.round(d * 1000);
+        int intPart = thousandths / 1000;
+        int frac = Math.abs(thousandths % 1000);
+        String fracStr = (frac < 100 ? "0" : "") + (frac < 10 ? "0" : "") + frac;
+        return intPart + "." + fracStr;
     }
 
     private static void w(ByteArrayOutputStream out, String s) {

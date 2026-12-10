@@ -76,7 +76,13 @@ Example — a volunteer applying to an event:
 | **File I/O** | All data persisted to pipe-delimited text files in `data/` (`volunteers.txt`, `organizations.txt`, `opportunities.txt`, `applications.txt`, `attendance.txt`, `certificates.txt`, `stations.txt`), written with `FileOutputStream`/`OutputStreamWriter` (UTF-8) after every mutation and **reloaded with `FileInputStream` on restart** (verified: certificates issued before a restart remain verifiable after it). |
 | **Clear design** | Users, screens and business rules documented above; every feature implemented and tested end-to-end. |
 
-## 6. Feature highlights (beyond requirements)
+## 6. AI feature (mandatory hackathon requirement)
+
+**Intelligent Opportunity Matching Assistant** (`MatchEngine.java`) — a rule-based scoring engine in pure Java (Track 7: Community & Social Impact). For each volunteer it scores every open, age-eligible opportunity: interest overlap (35), skills (25), area proximity via haversine distance (15), language (10), remaining capacity (10), accessibility fit (5, with penalty for wheelchair users facing inaccessible venues). It ranks results with a hand-written selection sort over a plain array, explains each recommendation in natural language, and suggests a search keyword when nothing matches. Exposed at `GET /api/my/matches` and rendered on the volunteer profile page.
+
+Example: Farid Idris (driving, logistics / community, food / Chow Kit) → 64% Street Distribution (“matches your food security interest; uses your driving skill; near your area (Imbi); and you meet the age requirement”).
+
+## 7. Feature highlights (beyond requirements)
 
 - **Location tracking** ("Near me"): browser geolocation → opportunities sorted by distance, distance badge on every card, "you are here" marker on the map.
 - **Transit pathway**: event page computes the volunteer's nearest rail station from live coordinates and shows a step-by-step route (walk → line → station → walk) plus a one-tap **Google Maps transit deep link** (MRT/LRT/monorail/bus) — no API key needed.
@@ -87,7 +93,7 @@ Example — a volunteer applying to an event:
 - **Bilingual**: full English/Bahasa Malaysia UI toggle.
 - **PWA**: manifest + SVG favicon/logo; phones can "Install app" from the browser.
 
-## 7. How to run
+## 8. How to run
 
 ```powershell
 # compile (JDK 26 used; any modern JDK works)
@@ -102,7 +108,7 @@ node test-e2e.mjs
 
 Demo accounts (password `demo1234`): volunteers `farid@demo.my`, `aminah@demo.my` (minor), `teacher@demo.my` (wheelchair user); organizations `kechara@demo.my`, `tlfp@demo.my`, `spca@demo.my`, …
 
-## 8. Verified test transcript
+## 9. Verified test transcript
 
 `node test-e2e.mjs` (against the pure Java backend):
 
@@ -121,7 +127,7 @@ ALL E2E STEPS PASSED ✅
 
 Restart test: server killed and restarted → `Loaded from text files: 3 volunteers, 12 organizations, 16 opportunities… 1 certificates` → certificate `KLV-2026-EUA9F4` still verifies. **File I/O persistence confirmed.**
 
-## 9. Honest limitations (production notes)
+## 10. Honest limitations (production notes)
 
 - Passwords are stored in plain text in the demo (would use salted hashing in production — noted for the panel).
 - Session tokens are random 64-bit values in memory (not signed JWTs); server restart logs everyone out — acceptable for the demo, documented for transparency.

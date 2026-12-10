@@ -17,7 +17,9 @@ const user = currentUser();
 if (!user || currentRole() !== 'volunteer') location.href = 'login.html';
 
 (async () => {
-  const [apps, certs] = await Promise.all([api('/api/my/applications'), api('/api/my/certificates')]);
+  const [apps, certs, matches] = await Promise.all([
+    api('/api/my/applications'), api('/api/my/certificates'), api('/api/my/matches')
+  ]);
   const upcoming = apps.filter(a => ['selected', 'standby', 'applied'].includes(a.status) && a.start_date >= new Date().toISOString().slice(0, 10));
   const past = apps.filter(a => !upcoming.includes(a));
 
@@ -27,6 +29,24 @@ if (!user || currentRole() !== 'volunteer') location.href = 'login.html';
     <div class="stat-card"><div class="stat-num">${certs.length}</div><div class="stat-label">${t('certificates')}</div></div>
     <div class="stat-card"><div class="stat-num">${apps.filter(a => a.status === 'completed').length}</div><div class="stat-label">Completed shifts</div></div>
     <div class="stat-card"><div class="stat-num">${upcoming.length}</div><div class="stat-label">Upcoming</div></div>
+  </div>
+
+  <div class="side-card" style="margin-bottom:24px;">
+    <h3 style="margin-bottom:4px;">🤖 Recommended for you</h3>
+    <p style="font-size:12px;color:var(--muted);margin-bottom:14px;">Our matching assistant scores every open opportunity against your profile (interests, skills, area, language, age) and explains why it fits.</p>
+    ${matches.matches.length ? `
+    <div class="acc-list">
+      ${matches.matches.map(m => `
+      <div class="acc-item" style="cursor:pointer;" onclick="location.href='opportunity.html?id=${m.opportunity.id}'">
+        <span class="acc-ico">${m.opportunity.org_emoji || '🤝'}</span>
+        <div style="flex:1;">
+          <b>${esc(m.opportunity.title_en)}</b>
+          <span class="badge" style="background:#EDE9FE;color:#5B21B6;margin-left:6px;">${m.score}% match</span><br>
+          <span style="font-size:12px;color:#374151;">${esc(m.reason)}.</span><br>
+          <span style="font-size:12px;color:var(--muted);">📍 ${esc(m.opportunity.area)} · 📅 ${fmtDate(m.opportunity.start_date)} · ${m.opportunity.volunteers_required - m.opportunity.volunteers_filled} slots left</span>
+        </div>
+      </div>`).join('')}
+    </div>` : `<div class="empty"><div class="big">🤖</div>No strong matches yet — try updating your interests and skills in your profile${matches.suggest_keyword ? `, or search for "${esc(matches.suggest_keyword)}"` : ''}.</div>`}
   </div>
 
   <div class="tabs">

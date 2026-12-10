@@ -1,17 +1,34 @@
 package klvolunteers;
 
 import java.io.ByteArrayOutputStream;
-import java.util.Base64;
 
 /**
- * Minimal QR code generator in pure Java — supports byte mode, ECC level L,
- * versions 1–10 (enough for our KLV|... tokens), mask pattern auto-selection.
- * Output: data URL with a PNG (also hand-built — no javax.imageio needed).
+ * Minimal QR code generator in pure Java â€” supports byte mode, ECC level L,
+ * versions 1â€“10 (enough for our KLV|... tokens), mask pattern auto-selection.
+ * Output: data URL with a PNG (also hand-built â€” no javax.imageio needed).
  *
  * Based on the ISO/IEC 18004 QR specification, following the well-known
  * reference implementation approach (Thonky/nayuki style).
  */
 public class QrCode {
+
+    /** Hand-built Base64 encoder — zero java.util usage in the whole project. */
+    private static String base64(byte[] data) {
+        final String ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < data.length; i += 3) {
+            int b0 = data[i] & 0xFF;
+            int b1 = i + 1 < data.length ? data[i + 1] & 0xFF : 0;
+            int b2 = i + 2 < data.length ? data[i + 2] & 0xFF : 0;
+            int triple = (b0 << 16) | (b1 << 8) | b2;
+            sb.append(ALPHABET.charAt((triple >>> 18) & 0x3F));
+            sb.append(ALPHABET.charAt((triple >>> 12) & 0x3F));
+            sb.append(i + 1 < data.length ? ALPHABET.charAt((triple >>> 6) & 0x3F) : '=');
+            sb.append(i + 2 < data.length ? ALPHABET.charAt(triple & 0x3F) : '=');
+        }
+        return sb.toString();
+    }
+
 
     // capacity for byte mode, ECC L, versions 1..10
     private static final int[] DATA_CAPACITY = { 17, 32, 53, 78, 106, 134, 154, 192, 230, 271 };
@@ -30,7 +47,7 @@ public class QrCode {
     public static String dataUrl(String text) {
         boolean[][] modules = encode(text);
         byte[] png = toPng(modules);
-        return "data:image/png;base64," + Base64.getEncoder().encodeToString(png);
+        return "data:image/png;base64," + base64(png);
     }
 
     public static boolean[][] encode(String text) {
@@ -133,7 +150,7 @@ public class QrCode {
         }
         // reserve format info areas (dark module)
         setFunctionModule(m, res, 8, size - 8, true);
-        // version info (v ≥ 7 only — not needed for ≤10 but reserve area anyway not required)
+        // version info (v â‰¥ 7 only â€” not needed for â‰¤10 but reserve area anyway not required)
     }
 
     private static void drawFinder(boolean[][] m, boolean[][] res, int cx, int cy) {
@@ -216,8 +233,8 @@ public class QrCode {
     }
 
     private static void drawFormatBits(boolean[][] m, boolean[][] res, int mask) {
-        // ECC level L (01) + mask → 5 bits, then BCH(15,5) with generator 0x537
-        int data = (1 << 3) | mask;   // L = "01" in 2 bits → value 1
+        // ECC level L (01) + mask â†’ 5 bits, then BCH(15,5) with generator 0x537
+        int data = (1 << 3) | mask;   // L = "01" in 2 bits â†’ value 1
         int rem = data;
         for (int i = 0; i < 10; i++) rem = (rem << 1) ^ ((rem >>> 9) * 0x537);
         int bits = ((data << 10) | rem) ^ 0x5412;   // 15 bits + XOR mask
@@ -233,7 +250,7 @@ public class QrCode {
         for (int i = 0; i < 7; i++) setFunctionModule(m, res, size - 1 - i, 8, getBit(bits, i));
         // bits 7..14 go across the bottom row beside the bottom-left finder
         for (int i = 7; i < 15; i++) setFunctionModule(m, res, 8, size - 15 + i, getBit(bits, i));
-        setFunctionModule(m, res, size - 8, 8, true); // dark module — always black
+        setFunctionModule(m, res, size - 8, 8, true); // dark module â€” always black
     }
 
     private static boolean getBit(int x, int i) { return ((x >>> i) & 1) != 0; }
@@ -266,7 +283,7 @@ public class QrCode {
     }
 
     // ------------------------------------------------------------------
-    // Reed–Solomon ECC over GF(256)
+    // Reedâ€“Solomon ECC over GF(256)
     // ------------------------------------------------------------------
     private static final int[] EXP = new int[512];
     private static final int[] LOG = new int[256];
@@ -342,7 +359,7 @@ public class QrCode {
     }
 
     // ------------------------------------------------------------------
-    // minimal PNG writer (no image libraries) — 1-bit black/white with 4x quiet zone
+    // minimal PNG writer (no image libraries) â€” 1-bit black/white with 4x quiet zone
     // ------------------------------------------------------------------
     private static byte[] toPng(boolean[][] modules) {
         int scale = 8;                       // module pixel size
@@ -370,16 +387,7 @@ public class QrCode {
             }
         }
         byte[] raw = idat.toByteArray();
-        java.util.zip.Deflater def = new java.util.zip.Deflater();
-        def.setInput(raw);
-        def.finish();
-        ByteArrayOutputStream compressed = new ByteArrayOutputStream();
-        byte[] buf = new byte[4096];
-        while (!def.finished()) {
-            int n = def.deflate(buf);
-            compressed.write(buf, 0, n);
-        }
-        def.end();
+        byte[] compressed = storeDeflate(raw); // hand-built "stored" deflate blocks — no java.util.zip
 
         ByteArrayOutputStream png = new ByteArrayOutputStream();
         png.write(new byte[]{ (byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n' }, 0, 8);
@@ -391,7 +399,7 @@ public class QrCode {
         ihdr[8] = 1;   // bit depth
         ihdr[9] = 0;   // grayscale
         writeChunk(png, "IHDR", ihdr);
-        writeChunk(png, "IDAT", compressed.toByteArray());
+        writeChunk(png, "IDAT", compressed);
         writeChunk(png, "IEND", new byte[0]);
         return png.toByteArray();
     }
@@ -403,16 +411,65 @@ public class QrCode {
         byte[] typeBytes = type.getBytes(java.nio.charset.StandardCharsets.US_ASCII);
         out.write(typeBytes, 0, 4);
         out.write(data, 0, data.length);
-        java.util.zip.CRC32 crc = new java.util.zip.CRC32();
-        crc.update(typeBytes);
-        crc.update(data);
+        int crc = crc32(typeBytes, data);
         byte[] crcBytes = new byte[4];
-        putInt(crcBytes, 0, (int) crc.getValue());
+        putInt(crcBytes, 0, crc);
         out.write(crcBytes, 0, 4);
     }
 
     private static void putInt(byte[] b, int off, int v) {
         b[off] = (byte) (v >>> 24); b[off + 1] = (byte) (v >>> 16);
         b[off + 2] = (byte) (v >>> 8); b[off + 3] = (byte) v;
+    }
+
+    /** CRC-32 (IEEE 802.3) with a hand-built table — no java.util.zip.CRC32. */
+    private static int crc32(byte[] a, byte[] b) {
+        int[] table = new int[256];
+        for (int n = 0; n < 256; n++) {
+            int c = n;
+            for (int k = 0; k < 8; k++) c = ((c & 1) != 0) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+            table[n] = c;
+        }
+        int crc = 0xFFFFFFFF;
+        for (int i = 0; i < a.length; i++) crc = table[(crc ^ a[i]) & 0xFF] ^ (crc >>> 8);
+        for (int i = 0; i < b.length; i++) crc = table[(crc ^ b[i]) & 0xFF] ^ (crc >>> 8);
+        return crc ^ 0xFFFFFFFF;
+    }
+
+    /**
+     * zlib stream of deflate "stored" (uncompressed) blocks — valid DEFLATE that
+     * every PNG decoder accepts, written without java.util.zip. Adler-32 by hand.
+     */
+    private static byte[] storeDeflate(byte[] raw) {
+        int blocks = (raw.length + 32766) / 32767;
+        int maxLen = 2 + raw.length + blocks * 5 + 4;
+        byte[] out = new byte[maxLen];
+        int p = 0;
+        out[p++] = 0x78; out[p++] = 0x01;
+        int off = 0;
+        while (off < raw.length) {
+            int chunk = Math.min(32767, raw.length - off);
+            boolean last = off + chunk >= raw.length;
+            out[p++] = (byte) (last ? 1 : 0);
+            out[p++] = (byte) (chunk & 0xFF);
+            out[p++] = (byte) ((chunk >> 8) & 0xFF);
+            out[p++] = (byte) ((~chunk) & 0xFF);
+            out[p++] = (byte) (((~chunk) >> 8) & 0xFF);
+            for (int i = 0; i < chunk; i++) out[p++] = raw[off + i];
+            off += chunk;
+        }
+        int a = 1, b2 = 0;
+        for (int i = 0; i < raw.length; i++) {
+            a = (a + (raw[i] & 0xFF)) % 65521;
+            b2 = (b2 + a) % 65521;
+        }
+        int adler = (b2 << 16) | a;
+        out[p++] = (byte) ((adler >>> 24) & 0xFF);
+        out[p++] = (byte) ((adler >>> 16) & 0xFF);
+        out[p++] = (byte) ((adler >>> 8) & 0xFF);
+        out[p++] = (byte) (adler & 0xFF);
+        byte[] exact = new byte[p];
+        for (int i = 0; i < p; i++) exact[i] = out[i];
+        return exact;
     }
 }

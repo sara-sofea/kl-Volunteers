@@ -1,3 +1,4 @@
 1|aminah@demo.my|demo1234|2026-12-10T07:37:00.369636100Z|Aminah Yusof|2008-05-14|1|Uncle Rahim|+60 12-333 4455|1|+60 12-555 0001|Bangsar|bm,en|packing, teamwork|environment, food||0.0
-2|farid@demo.my|demo1234|2026-12-10T07:37:00.369636100Z|Farid Idris|1998-11-02|0|||0|+60 12-555 0002|Chow Kit|bm,en|driving, logistics|community, food||0.5
+2|farid@demo.my|demo1234|2026-12-10T07:37:00.369636100Z|Farid Idris|1998-11-02|0|||0|+60 12-555 0002|Chow Kit|bm,en|driving, logistics|community, food||1.0
 3|teacher@demo.my|demo1234|2026-12-10T07:37:00.369636100Z|Mei Ling Tan|1990-03-25|0|||0|+60 12-555 0003|Sentul|en,bm|teaching, crafts|education, community|wheelchair user|0.0
+4|sarasofea4530@gmail.com|123456|2026-12-10T08:15:21.990776900Z|Sara Sofea|2007-12-10|0|||0||Bangsar|en||||0.0

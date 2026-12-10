@@ -1,12 +1,14 @@
 # KLVolunteers.my 🤝
 
-**A centralized volunteer portal for Kuala Lumpur — connecting volunteers with verified organizations in one place.** Inspired by the [volunteers.ae](https://volunteers.ae) national platform.
+**A centralized volunteer portal for Kuala Lumpur — connecting volunteers with verified organizations in one place.** Inspired by the [volunteers.ae](https://volunteers.ae) national platform. Built for **Track 7: Community & Social Impact**.
 
 Built for the hackathon with a **pure Java backend** (no external libraries, no Java Collections — plain arrays + counters) and a bilingual (EN/BM) web frontend.
 
 ![KLVolunteers logo](web/img/logo.svg)
 
 ## ✨ Features
+
+- **AI matching assistant**: recommends opportunities scored against your profile (interests, skills, area, language, age) with natural-language explanations of why each fits
 
 - **Browse & search opportunities** from real KL organizations (Kechara, PERTIWI, SPCA, Pusat Darah Negara, …) — filter by area, rail line, wheelchair access, family-friendliness
 - **Location-aware**: "Near me" sorting by GPS distance + map view with your position
