@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Profile — KLVolunteers.my</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="icon" type="image/svg+xml" href="img/logo.svg">
+<link rel="manifest" href="manifest.json">
+</head>
+<body>
+<div id="navbar"></div>
+<div class="container" id="main"></div>
+<script src="js/app.js"></script>
+<script>
+navbar('profile');
+const user = currentUser();
+if (!user || currentRole() !== 'volunteer') location.href = 'login.html';
+
+(async () => {
+  const [apps, certs] = await Promise.all([api('/api/my/applications'), api('/api/my/certificates')]);
+  const upcoming = apps.filter(a => ['selected', 'standby', 'applied'].includes(a.status) && a.start_date >= new Date().toISOString().slice(0, 10));
+  const past = apps.filter(a => !upcoming.includes(a));
+
+  document.getElementById('main').innerHTML = `
+  <div class="stats-band" style="margin:0 0 24px;max-width:none;padding:0;">
+    <div class="stat-card"><div class="stat-num">${Math.round(user.total_hours || 0)}</div><div class="stat-label">${t('totalHours')}</div></div>
+    <div class="stat-card"><div class="stat-num">${certs.length}</div><div class="stat-label">${t('certificates')}</div></div>
+    <div class="stat-card"><div class="stat-num">${apps.filter(a => a.status === 'completed').length}</div><div class="stat-label">Completed shifts</div></div>
+    <div class="stat-card"><div class="stat-num">${upcoming.length}</div><div class="stat-label">Upcoming</div></div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" onclick="showTab('events', this)">📅 My Events</div>
+    <div class="tab" onclick="showTab('certs', this)">🎓 ${t('certificates')}</div>
+  </div>
+
+  <div id="tab-events">
+    ${upcoming.length ? `<h3 style="margin-bottom:12px;">Upcoming</h3>
+    <table><tr><th>Opportunity</th><th>Date</th><th>Status</th><th>Hours</th><th></th></tr>
+    ${upcoming.map(a => `
+      <tr>
+        <td><b>${a.org_emoji} ${esc(a.title_en)}</b><br><span style="font-size:12px;color:var(--muted);">${esc(a.org_name)} · 📍 ${esc(a.area)}</span></td>
+        <td>${fmtDate(a.start_date)}<br><span style="font-size:12px;color:var(--muted);">${a.start_time}–${a.end_time}</span></td>
+        <td><span class="status ${a.status}">${a.status}</span></td>
+        <td>${a.verified_by_org ? a.hours + 'h ✅' : a.hours ? a.hours + 'h (pending)' : '—'}</td>
+        <td><a class="btn btn-ghost" style="padding:6px 12px;font-size:12px;" href="opportunity.html?id=${a.opportunity_id}">Open</a></td>
+      </tr>`).join('')}
+    </table>` : `<div class="empty"><div class="big">📅</div>No upcoming events — <a href="browse.html">browse opportunities</a></div>`}
+
+    ${past.length ? `<h3 style="margin:26px 0 12px;">Past</h3>
+    <table><tr><th>Opportunity</th><th>Date</th><th>Status</th><th>Hours</th></tr>
+    ${past.map(a => `<tr>
+        <td><b>${a.org_emoji} ${esc(a.title_en)}</b></td>
+        <td>${fmtDate(a.start_date)}</td>
+        <td><span class="status ${a.status}">${a.status}</span></td>
+        <td>${a.verified_by_org ? a.hours + 'h ✅' : a.hours ? a.hours + 'h (pending)' : '—'}</td>
+      </tr>`).join('')}
+    </table>` : ''}
+  </div>
+
+  <div id="tab-certs" style="display:none;">
+    ${certs.length ? certs.map(c => `
+      <div class="cert-row">
+        <div>
+          <b>${c.logo_emoji} ${esc(c.title_en)}</b><br>
+          <span style="font-size:13px;color:var(--muted);">${esc(c.org_name)} · ${fmtDate(c.start_date)} · ${c.hours} verified hours</span><br>
+          <span class="cert-code">${c.cert_code}</span>
+        </div>
+        <div style="display:flex;gap:10px;">
+          <a class="btn btn-primary" style="padding:8px 16px;" href="${API}/api/certificates/${c.cert_code}/pdf" target="_blank">⬇ ${t('download')}</a>
+        </div>
+      </div>`).join('')
+    : `<div class="empty"><div class="big">🎓</div>${t('noCerts')}</div>`}
+  </div>
+
+  <p style="margin-top:26px;"><button class="btn btn-ghost" onclick="logout()">Log out</button></p>
+`;
+
+  window.showTab = (which, el) => {
+    document.querySelectorAll('.tab').forEach(x => x.className = 'tab');
+    el.className = 'tab active';
+    document.getElementById('tab-events').style.display = which === 'events' ? '' : 'none';
+    document.getElementById('tab-certs').style.display = which === 'certs' ? '' : 'none';
+  };
+  window.logout = () => { clearSession(); location.href = 'index.html'; };
+})();
+</script>
+</body>
+</html>

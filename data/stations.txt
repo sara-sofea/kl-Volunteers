@@ -1,0 +1,18 @@
+1|Imbi Monorail|Monorail|3.1426|101.704
+2|Bukit Bintang MRT|MRT Kajang Line, Monorail|3.145|101.708
+3|Medan Tuanku Monorail|Monorail|3.156|101.697
+4|Bandaraya LRT|LRT Ampang, LRT Sri Petaling|3.161|101.694
+5|Chow Kit Monorail|Monorail|3.162|101.699
+6|Chan Sow Lin LRT|LRT Ampang, LRT Sri Petaling|3.129|101.717
+7|Cempaka LRT|LRT Ampang|3.153|101.756
+8|Ampang LRT|LRT Ampang|3.149|101.76
+9|Lembah Subang LRT|LRT Kelana Jaya|3.109|101.589
+10|Bangsar LRT|LRT Kelana Jaya|3.129|101.678
+11|Abdullah Hukum LRT|LRT Kelana Jaya, KTM|3.117|101.672
+12|Mid Valley KTM|KTM|3.118|101.679
+13|Titiwangsa LRT/MRT|LRT Ampang, LRT Sri Petaling, Monorail, MRT Putrajaya|3.17|101.711
+14|Sentul KTM|KTM|3.168|101.688
+15|Pudu LRT|LRT Sri Petaling|3.143|101.715
+16|Pasar Seni LRT|LRT Kelana Jaya, MRT Kajang, KTM, Monorail|3.135|101.695
+17|KL Sentral|LRT Kelana Jaya, MRT Kajang, KTM, ERL, Monorail|3.134|101.687
+18|Wangsa Maju LRT|LRT Kelana Jaya|3.184|101.734

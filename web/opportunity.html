@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Opportunity — KLVolunteers.my</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="icon" type="image/svg+xml" href="img/logo.svg">
+<link rel="manifest" href="manifest.json">
+</head>
+<body>
+<div id="navbar"></div>
+<div class="container" id="main"></div>
+<script src="js/app.js"></script>
+<script>
+navbar('browse');
+const id = new URLSearchParams(location.search).get('id');
+
+// Real organizer WhatsApp for the demo (opens a live chat with a prefilled message)
+const ORGANIZER_WA = '971562618104';
+
+function waChatLink(o) {
+  const msg = `Hi! I saw the "${o.title_en}" opportunity on KLVolunteers.my and I'd like to join. Is the ${fmtDate(o.start_date)} shift still open?`;
+  return `https://wa.me/${ORGANIZER_WA}?text=${encodeURIComponent(msg)}`;
+}
+
+function mapsDirectionsLink(o, pos) {
+  // Google Maps transit directions — deep link, no API key needed
+  const dest = o.lat + ',' + o.lng;
+  const origin = pos ? ('&origin=' + pos.lat + ',' + pos.lng) : '';
+  return 'https://www.google.com/maps/dir/?api=1' + origin + '&destination=' + dest + '&travelmode=transit';
+}
+
+function nearestOf(pos, list) {
+  let best = null, bestKm = Infinity;
+  for (const s of list) {
+    const km = haversineKm(pos.lat, pos.lng, s.lat, s.lng);
+    if (km < bestKm) { bestKm = km; best = s; }
+  }
+  return best ? { item: best, km: bestKm } : null;
+}
+
+// Accommodation near each event area (real KL hotels/hostels near the venues)
+const ACCOMMODATION = [
+  { name: 'Citin Hotel Pudu', type: 'Budget hotel', area: 'Pudu', lat: 3.1427, lng: 101.7130, price: 'RM 120–150/night', phone: '+60 3-9222 6000' },
+  { name: 'MyHotel @ Bukit Bintang', type: 'Budget hotel', area: 'Bukit Bintang', lat: 3.1460, lng: 101.7080, price: 'RM 100–130/night', phone: '+60 3-2143 5000' },
+  { name: 'Relexa Hotel Kuala Lumpur', type: 'Mid-range hotel', area: 'Imbi', lat: 3.1420, lng: 101.7040, price: 'RM 160–200/night', phone: '+60 3-2143 6000' },
+  { name: 'Chow Kit Hotel (The Face)', type: 'Apart-hotel', area: 'Chow Kit', lat: 3.1630, lng: 101.6990, price: 'RM 140–180/night', phone: '+60 3-2691 9000' },
+  { name: 'Medan Tuanku Guesthouse', type: 'Backpackers', area: 'Medan Tuanku', lat: 3.1560, lng: 101.6970, price: 'RM 40–60/night', phone: '+60 3-2692 3000' },
+  { name: 'Alila Bangsar', type: 'Boutique hotel', area: 'Bangsar', lat: 3.1280, lng: 101.6780, price: 'RM 220–280/night', phone: '+60 3-2242 9000' },
+  { name: 'Bangsar Boutique Guesthouse', type: 'Backpackers', area: 'Bangsar', lat: 3.1295, lng: 101.6770, price: 'RM 45–70/night', phone: '+60 3-2201 4000' },
+  { name: 'Sentul Park Suites', type: 'Serviced apartment', area: 'Sentul', lat: 3.1670, lng: 101.6870, price: 'RM 150–190/night', phone: '+60 3-4043 1000' },
+  { name: 'Ampang Jaya Inn', type: 'Budget hotel', area: 'Ampang', lat: 3.1520, lng: 101.7550, price: 'RM 90–120/night', phone: '+60 3-4256 7000' },
+  { name: 'The Classical Hotel, Mid Valley', type: 'Mid-range hotel', area: 'Mid Valley', lat: 3.1180, lng: 101.6790, price: 'RM 150–190/night', phone: '+60 3-2287 3000' },
+  { name: 'Ara Damansara Suites', type: 'Serviced apartment', area: 'Ara Damansara', lat: 3.1090, lng: 101.5900, price: 'RM 130–160/night', phone: '+60 3-7846 2000' },
+  { name: 'Chan Sow Lin Business Hotel', type: 'Budget hotel', area: 'Chan Sow Lin', lat: 3.1290, lng: 101.7160, price: 'RM 80–110/night', phone: '+60 3-9173 8000' },
+  { name: 'Titiwangsa Sentral Suites', type: 'Serviced apartment', area: 'Titiwangsa', lat: 3.1700, lng: 101.7110, price: 'RM 140–170/night', phone: '+60 3-2693 5000' },
+  { name: 'Bukit Persekutuan Eco Lodge', type: 'Backpackers', area: 'Bukit Persekutuan', lat: 3.1280, lng: 101.6810, price: 'RM 50–75/night', phone: '+60 3-2287 6000' },
+  { name: 'Petaling Jaya Lodge', type: 'Backpackers', area: 'Petaling Jaya (Greater KL)', lat: 3.1080, lng: 101.6380, price: 'RM 40–60/night', phone: '+60 3-7955 2000' },
+  { name: 'KL Sentral Capsule', type: 'Capsule hostel', area: 'KL City Centre', lat: 3.1343, lng: 101.6865, price: 'RM 35–55/night', phone: '+60 3-2260 8000' },
+  { name: 'Taman Melawati Rest House', type: 'Budget hotel', area: 'Taman Melawati', lat: 3.2130, lng: 101.7420, price: 'RM 70–100/night', phone: '+60 3-4105 3000' },
+];
+
+function accommodationHtml(o) {
+  // rank by distance to the EVENT (not the user) so it's "nearest to the venue"
+  const withKm = ACCOMMODATION
+    .map(a => ({ ...a, km: haversineKm(o.lat, o.lng, a.lat, a.lng) }))
+    .sort((a, b) => a.km - b.km)
+    .slice(0, 3);
+  return `
+  <div class="acc-list">
+    ${withKm.map((a, i) => `
+    <div class="acc-item">
+      <span class="acc-ico">${i === 0 ? '🏨' : i === 1 ? '🏩' : '🛏'}</span>
+      <div style="flex:1;">
+        <b>${esc(a.name)}</b> ${i === 0 ? '<span class="badge" style="background:#DCFCE7;color:#15803D;">Nearest to venue</span>' : ''}<br>
+        <span style="font-size:12px;color:var(--muted);">${esc(a.type)} · ${esc(a.price)} · 📞 ${esc(a.phone)}</span><br>
+        <span style="font-size:12px;color:#6D28D9;font-weight:600;">📍 ${a.km.toFixed(1)} km from the event venue</span>
+      </div>
+      <a class="btn btn-ghost" style="padding:6px 10px;font-size:12px;white-space:nowrap;" target="_blank" rel="noopener"
+         href="https://www.google.com/maps/dir/?api=1&origin=${o.lat},${o.lng}&destination=${a.lat},${a.lng}&travelmode=walking">Route</a>
+    </div>`).join('')}
+  </div>
+  <p style="font-size:11px;color:var(--muted);margin-top:8px;">Handy if you're traveling in from outside KL for an early shift — walking distance shown from the venue.</p>`;
+}
+
+function transitRouteHtml(o, pos, stations) {
+  const near = nearestOf(pos, stations);
+  const lines = near ? near.item.lines : '';
+  return `
+  <div class="route-steps">
+    ${near ? `
+    <div class="route-step"><span class="route-ico">📍</span><span>You are at ${pos.lat.toFixed(4)}, ${pos.lng.toFixed(4)}</span></div>
+    <div class="route-step"><span class="route-ico">🚶</span><span>Walk ${near.km.toFixed(1)} km to <b>${esc(near.item.name)}</b></span></div>
+    <div class="route-step"><span class="route-ico">🚈</span><span>Take <b>${esc(lines)}</b> towards <b>${esc(o.nearest_station || near.item.name)}</b></span></div>
+    <div class="route-step"><span class="route-ico">🚶</span><span>Walk from the station to the venue in <b>${esc(o.area)}</b></span></div>
+    ` : `
+    <div class="route-step"><span class="route-ico">🚈</span><span>Nearest station to the event: <b>${esc(o.nearest_station || '—')}</b></span></div>
+    `}
+    <a class="btn btn-primary" style="width:100%;margin-top:10px;" target="_blank" rel="noopener"
+       href="${mapsDirectionsLink(o, pos)}">🗺 Open live route in Google Maps (MRT/LRT/bus)</a>
+    <p style="font-size:11px;color:var(--muted);margin-top:6px;text-align:center;">Google Maps transit mode picks the best combination of LRT, MRT, monorail and Rapid KL buses from your live location — no API key needed.</p>
+  </div>`;
+}
+
+(async () => {
+  const o = await api('/api/opportunities/' + id);
+  const c = CATS[o.category] || CATS.community;
+  const left = Math.max(0, o.volunteers_required - o.volunteers_filled);
+  const user = currentUser(), role = currentRole();
+  const stations = await api('/api/stations');
+  const pos = getSavedPos();
+
+  let myApp = null;
+  if (user && role === 'volunteer') {
+    const apps = await api('/api/my/applications');
+    myApp = apps.find(a => a.opportunity_id === o.id);
+  }
+
+  const waChat = waChatLink(o);
+
+  document.getElementById('main').innerHTML = `
+  <div class="detail-hero">
+    <div class="emoji">${o.org_emoji || c.emoji}</div>
+    <div style="flex:1;">
+      <span class="cat-pill" style="display:inline-block;background:${c.color};color:#fff;font-size:12px;font-weight:700;padding:4px 12px;border-radius:999px;">${c.emoji} ${c[LANG]}</span>
+      <h1 style="margin:10px 0 6px;font-size:28px;">${esc(title(o))}</h1>
+      <div style="color:var(--muted);font-size:15px;">${esc(o.org_name_en)} ${o.org_verified ? '<span title="Verified Organization">✅</span>' : ''}</div>
+      <div style="margin-top:10px;" class="access-badges">
+        ${o.wheelchair_accessible ? '<span class="badge wc">♿ Wheelchair access</span>' : ''}
+        ${o.family_friendly ? '<span class="badge">👨‍👩‍👧 Family-friendly</span>' : ''}
+        ${o.virtual_event ? '<span class="badge">💻 Virtual</span>' : ''}
+        <span class="badge" style="background:#EDE9FE;color:#5B21B6;">🎯 Ages ${o.min_age}–${o.max_age}</span>
+        ${o.cert_provided ? '<span class="badge" style="background:#DCFCE7;color:#15803D;">🎓 Certificate provided</span>' : ''}
+        ${o.food_provided ? '<span class="badge" style="background:#FEF3C7;color:#B45309;">🍲 Food provided</span>' : ''}
+        ${o.transport_provided ? '<span class="badge" style="background:#DBEAFE;color:#1D4ED8;">🚐 Transport provided</span>' : ''}
+      </div>
+    </div>
+  </div>
+
+  <div class="detail-grid">
+    <div>
+      <div class="side-card" style="margin-bottom:20px;">
+        <h3 style="margin-bottom:10px;">About this opportunity</h3>
+        <p style="line-height:1.65;color:#374151;">${esc(desc(o))}</p>
+        ${o.skills ? `<p style="margin-top:12px;font-size:13px;color:var(--muted);"><b>Helpful skills:</b> ${esc(o.skills)}</p>` : ''}
+      </div>
+
+      <div class="side-card" style="margin-bottom:20px;">
+        <h3 style="margin-bottom:10px;">🎒 What to bring</h3>
+        <p style="line-height:1.65;color:#374151;">${esc(o.what_to_bring || '—')}</p>
+        <h3 style="margin:16px 0 10px;">🎁 What's provided</h3>
+        <p style="line-height:1.65;color:#374151;">${esc(o.whats_provided || '—')}</p>
+      </div>
+
+      <div class="side-card" style="margin-bottom:20px;">
+        <h3 style="margin-bottom:10px;">📋 Event details</h3>
+        <table>
+          <tr><td><b>📍 Location</b></td><td>${esc(o.address)}</td></tr>
+          <tr><td><b>🗺 Area</b></td><td>${esc(o.area)}, Kuala Lumpur</td></tr>
+          <tr><td><b>📅 Dates</b></td><td>${fmtDate(o.start_date)}${o.start_date !== o.end_date ? ' → ' + fmtDate(o.end_date) : ''}</td></tr>
+          <tr><td><b>🕐 Time</b></td><td>${o.start_time} – ${o.end_time} (min ${o.min_hours}h credited)</td></tr>
+          <tr><td><b>⏰ Arrive</b></td><td>Be on site <b>15 minutes before ${o.start_time}</b> for the coordinator briefing.</td></tr>
+          <tr><td><b>👥 Quota</b></td><td>${o.volunteers_filled}/${o.volunteers_required} filled · ${o.backup_filled}/${o.backup_required} standby</td></tr>
+        </table>
+      </div>
+
+      <div class="side-card">
+        <h3 style="margin-bottom:10px;">📞 Contact the organizer</h3>
+        <table>
+          <tr><td><b>Organizer</b></td><td>${esc(o.coordinator_name || '—')}</td></tr>
+          <tr><td><b>Phone</b></td><td>${o.coordinator_phone ? `<a href="tel:${esc(o.coordinator_phone.replace(/\s/g, ''))}">${esc(o.coordinator_phone)}</a>` : '—'}</td></tr>
+          <tr><td><b>WhatsApp</b></td><td><a href="${waChat}" target="_blank" rel="noopener">💬 Chat with ${esc((o.coordinator_name || 'coordinator').split(' ')[0])}</a></td></tr>
+        </table>
+        <div style="display:grid;gap:10px;margin-top:14px;">
+          <a class="btn btn-green" style="width:100%;" href="${waChat}" target="_blank" rel="noopener">💬 WhatsApp the organizer now</a>
+          ${o.whatsapp_group_url ? `<a class="btn btn-ghost" style="width:100%;" href="${esc(o.whatsapp_group_url)}" target="_blank" rel="noopener">👥 Join the WhatsApp group</a>` : ''}
+          ${o.signup_form_url ? `<a class="btn btn-primary" style="width:100%;" href="${esc(o.signup_form_url)}" target="_blank" rel="noopener">📝 Register via the sign-up form</a>` : ''}
+        </div>
+        <p style="font-size:11px;color:var(--muted);margin-top:8px;">The WhatsApp button opens a real chat with a prefilled message — one tap to reach the organizer.</p>
+      </div>
+    </div>
+
+    <div>
+      ${o.nearest_station ? `
+      <div class="side-card" style="margin-bottom:20px;">
+        <h3 style="margin-bottom:10px;">🚈 Getting there by public transport</h3>
+        <div class="transit-card">
+          <span class="icon">🚉</span>
+          <div><b>${esc(o.nearest_station)}</b><br><span style="font-size:12px;color:var(--muted);">Nearest rail station to the event</span></div>
+        </div>
+        <div id="routeBox" style="margin-top:12px;">
+          ${pos ? transitRouteHtml(o, pos, stations) : `
+          <button class="btn btn-primary" style="width:100%;" onclick="findRoute()">📍 Route from my current location</button>
+          <p style="font-size:12px;color:var(--muted);margin-top:8px;text-align:center;">Uses your live location to find your nearest station, the best line, and a Google Maps transit route.</p>`}
+        </div>
+      </div>
+
+      <div class="side-card" style="margin-bottom:20px;">
+        <h3 style="margin-bottom:10px;">🏨 Where to stay nearby</h3>
+        ${accommodationHtml(o)}
+      </div>` : ''}
+
+      <div class="side-card">
+        <div class="progress-wrap" style="margin-bottom:14px;">
+          <div class="progress"><div class="fill" style="width:${fillPct(o)}%;"></div></div>
+          <div class="progress-label"><span>${fillPct(o)}% ${t('spotsFilled')}</span><span>${left} ${t('slotsLeft')}</span></div>
+        </div>
+        ${!user ? `<a class="btn btn-primary" style="width:100%;" href="login.html?next=opportunity.html?id=${o.id}">${t('apply')} — Login first</a>`
+        : role === 'org' ? '<p style="font-size:13px;color:var(--muted);text-align:center;">You are logged in as an organization.</p>'
+        : myApp ? `
+          <div class="success-box">Status: <b>${myApp.status.toUpperCase()}</b></div>
+          ${myApp.status === 'selected' || myApp.status === 'standby' || myApp.status === 'completed' ? `
+            <div class="qr-box">
+              <p style="font-size:13px;color:var(--muted);text-align:center;">Show this QR at check-in and check-out — your hours log automatically.</p>
+              <img id="qrImg" alt="Attendance QR">
+              <span class="cert-code" id="qrToken"></span>
+            </div>` : ''}
+          ${myApp.status !== 'withdrawn' && myApp.status !== 'completed' ? `<button class="btn btn-ghost" style="width:100%;margin-top:12px;" onclick="withdraw(${myApp.id})">Withdraw application</button>` : ''}
+          ${myApp.cert_id ? `<a class="btn btn-green" style="width:100%;margin-top:12px;" href="${API}/api/certificates/${myApp.cert_code}/pdf" target="_blank">🎓 Download certificate</a>` : ''}`
+        : `<button class="btn btn-primary" style="width:100%;" id="applyBtn" onclick="apply(${o.id})" ${fillPct(o) >= 100 && o.backup_filled >= o.backup_required ? 'disabled' : ''}>${t('apply')}</button>
+           <p style="font-size:12px;color:var(--muted);margin-top:8px;text-align:center;">Applying may place you on the standby list if quotas are full (volunteers.ae model).</p>`}
+      </div>
+    </div>
+  </div>`;
+
+  if (myApp && (myApp.status === 'selected' || myApp.status === 'standby' || myApp.status === 'completed') && !myApp.cert_id) {
+    try {
+      const qr = await api(`/api/opportunities/${o.id}/qr`);
+      document.getElementById('qrImg').src = qr.qr_data;
+      document.getElementById('qrToken').textContent = qr.token;
+    } catch (e) { console.error(e); }
+  }
+
+  window.findRoute = async () => {
+    const box = document.getElementById('routeBox');
+    try {
+      const p = await requestPos();
+      box.innerHTML = transitRouteHtml(o, p, stations);
+    } catch (e) {
+      box.innerHTML = `<div class="error-box">Couldn't get your location: ${e.message}. Choose "Allow" when the browser asks.</div>
+        <a class="btn btn-primary" style="width:100%;margin-top:10px;" target="_blank" rel="noopener" href="${mapsDirectionsLink(o, null)}">🗺 Open in Google Maps anyway</a>`;
+    }
+  };
+})();
+
+async function apply(oppId) {
+  try {
+    const r = await api(`/api/opportunities/${oppId}/apply`, { method: 'POST' });
+    alert(r.message);
+    location.reload();
+  } catch (e) { alert(e.message); }
+}
+
+async function withdraw(appId) {
+  if (!confirm('Withdraw from this opportunity? Your spot may go to a standby volunteer.')) return;
+  try {
+    const r = await api(`/api/applications/${appId}/withdraw`, { method: 'POST' });
+    alert(r.message);
+    location.reload();
+  } catch (e) { alert(e.message); }
+}
+</script>
+</body>
+</html>

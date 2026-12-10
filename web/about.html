@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About — KLVolunteers.my</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="icon" type="image/svg+xml" href="img/logo.svg">
+<link rel="manifest" href="manifest.json">
+</head>
+<body>
+<div id="navbar"></div>
+<div class="container">
+  <h1 style="margin-bottom:8px;">About KLVolunteers.my</h1>
+  <p style="color:var(--muted);max-width:720px;line-height:1.7;margin-bottom:28px;">
+    A two-sided volunteering platform for Kuala Lumpur: volunteers discover real opportunities from verified
+    organizations, apply, serve, and earn verified hours and certificates — modeled on the
+    <a href="https://www.volunteers.ae" target="_blank">volunteers.ae</a> national platform (Emirates Foundation +
+    UAE Ministry of Community Empowerment), adapted for the Malaysian context.
+  </p>
+
+  <div class="detail-grid">
+    <div>
+      <div class="side-card" style="margin-bottom:20px;">
+        <h3>Process model — volunteers.ae, adapted</h3>
+        <table>
+          <tr><td><b>Volunteer journey</b></td><td>Signup → profile (skills, interests) → browse filtered opportunities → apply → selected / standby → QR check-in & check-out → hours verified by the organization → e-certificate.</td></tr>
+          <tr><td><b>Organization journey</b></td><td>Register with license number → admin approval (up to 5 working days) → verified badge → post bilingual opportunities → manage quotas and standby lists → verify hours.</td></tr>
+          <tr><td><b>Under-18 volunteers</b></td><td>Guardian name, phone and recorded consent — the UAE model for minors.</td></tr>
+          <tr><td><b>Standby quotas</b></td><td>Each opportunity carries a required quota plus a backup quota; withdrawing a selected volunteer promotes the earliest standby volunteer.</td></tr>
+        </table>
+      </div>
+      <div class="side-card">
+        <h3>Malaysian context</h3>
+        <p style="line-height:1.7;color:#374151;font-size:14px;">
+          Malaysia's volunteer ecosystem includes <b>i-Volunteer</b> and <b>MyCorps</b> (Ministry of Youth & Sports),
+          and the <b>Roots &amp; Shoots Malaysia Award</b> (ages 16–30, logged hours: 45/55/75-hour tiers).
+          KLVolunteers.my applies the same "verify → log → recognize" pattern with LRT/MRT-aware discovery —
+          every opportunity shows its nearest rail station, and volunteers can filter by their rail line.
+        </p>
+      </div>
+    </div>
+    <div>
+      <div class="side-card">
+        <h3 style="margin-bottom:12px;">Our verified organizations</h3>
+        <p style="font-size:13px;color:var(--muted);margin-bottom:12px;">All seeded organizations are real KL entities; events are based on their published programs.</p>
+        <div id="orgList"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="js/app.js"></script>
+<script>
+navbar('about');
+(async () => {
+  const opps = await api('/api/opportunities');
+  const orgs = {};
+  for (const o of opps) {
+    if (!orgs[o.org_id]) orgs[o.org_id] = { name: o.org_name_en, emoji: o.org_emoji, count: 0, areas: new Set() };
+    orgs[o.org_id].count++;
+    orgs[o.org_id].areas.add(o.area);
+  }
+  document.getElementById('orgList').innerHTML = Object.values(orgs).map(g => `
+    <div style="padding:10px 0;border-bottom:1px solid #F3F4F6;">
+      <b>${g.emoji} ${esc(g.name)} ✅</b><br>
+      <span style="font-size:12px;color:var(--muted);">${g.count} opportunities · ${[...g.areas].slice(0, 3).join(', ')}</span>
+    </div>`).join('');
+})();
+</script>
+</body>
+</html>

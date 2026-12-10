@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Browse — KLVolunteers.my</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="icon" type="image/svg+xml" href="img/logo.svg">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head>
+<body>
+<div id="navbar"></div>
+<div class="container">
+  <div class="filter-bar">
+    <input type="text" id="search" placeholder="Search KL area or keyword…" style="flex:1;min-width:220px;">
+    <div id="catChips"></div>
+  </div>
+  <div class="filter-bar">
+    <select id="areaSel"><option value="">All areas</option></select>
+    <select id="lineSel"><option value="">All rail lines</option></select>
+    <select id="langSel"><option value="">Any language</option><option value="en">English</option><option value="bm">Bahasa Malaysia</option></select>
+    <label style="font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px;"><input type="checkbox" id="wcOnly"> ♿ Wheelchair access</label>
+    <label style="font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px;"><input type="checkbox" id="famOnly"> 👨‍👩‍👧 Family-friendly</label>
+    <button id="nearMeBtn" class="btn btn-ghost" style="padding:8px 14px;font-size:13px;" onclick="sortByDistance()">📍 Near me</button>
+    <button id="clearLocBtn" class="btn btn-ghost" style="padding:8px 14px;font-size:13px;display:none;" onclick="clearLocation()">✕ Clear location</button>
+    <div class="view-toggle" style="margin-left:auto;">
+      <button id="viewList" class="active" onclick="setView('list')">📋 List</button>
+      <button id="viewMap" onclick="setView('map')">🗺 Map</button>
+    </div>
+  </div>
+
+  <div id="listView"><div class="grid" id="grid"></div></div>
+  <div id="mapView" style="display:none;"><div id="map"></div></div>
+</div>
+
+<script src="js/app.js"></script>
+<script>
+navbar('browse');
+let current = [], markers = [], map = null, meMarker = null;
+const state = { cat: '', view: 'list', pos: null };
+
+const chips = [{ v: '', l: 'All' }, ...Object.entries(CATS).map(([v, c]) => ({ v, l: `${c.emoji} ${c[LANG]}` }))];
+document.getElementById('catChips').innerHTML = chips.map(c =>
+  `<button class="chip ${state.cat === c.v ? 'active' : ''}" onclick="setCat('${c.v}')">${c.l}</button>`).join('');
+
+function setCat(v) { state.cat = v; refresh(); }
+function setView(v) {
+  state.view = v;
+  document.getElementById('viewList').className = v === 'list' ? 'active' : '';
+  document.getElementById('viewMap').className = v === 'map' ? 'active' : '';
+  document.getElementById('listView').style.display = v === 'list' ? '' : 'none';
+  document.getElementById('mapView').style.display = v === 'map' ? '' : 'none';
+  if (v === 'map') renderMap();
+}
+
+let deb;
+document.getElementById('search').oninput = e => { clearTimeout(deb); deb = setTimeout(refresh, 300); };
+['areaSel', 'lineSel', 'langSel'].forEach(id => document.getElementById(id).onchange = refresh);
+['wcOnly', 'famOnly'].forEach(id => document.getElementById(id).onchange = refresh);
+
+async function refresh() {
+  const q = new URLSearchParams();
+  const s = document.getElementById('search').value;
+  if (s) q.set('search', s);
+  if (state.cat) q.set('category', state.cat);
+  if (document.getElementById('areaSel').value) q.set('area', document.getElementById('areaSel').value);
+  if (document.getElementById('lineSel').value) q.set('rail_line', document.getElementById('lineSel').value);
+  if (document.getElementById('langSel').value) q.set('lang', document.getElementById('langSel').value);
+  if (document.getElementById('wcOnly').checked) q.set('wheelchair', 'true');
+  if (document.getElementById('famOnly').checked) q.set('family', 'true');
+  current = await api('/api/opportunities?' + q.toString());
+  if (state.pos) current = annotateDistance(current, state.pos).sort((a, b) => a._dist - b._dist);
+  document.getElementById('grid').innerHTML = current.length
+    ? current.map(oppCard).join('')
+    : `<div class="empty" style="grid-column:1/-1;"><div class="big">🔍</div>No opportunities match — try relaxing the filters.</div>`;
+  document.getElementById('catChips').innerHTML = chips.map(c =>
+    `<button class="chip ${state.cat === c.v ? 'active' : ''}" onclick="setCat('${c.v}')">${c.l}</button>`).join('');
+  if (state.view === 'map') renderMap();
+}
+
+async function sortByDistance() {
+  const btn = document.getElementById('nearMeBtn');
+  btn.textContent = '📍 Locating…';
+  try {
+    state.pos = await requestPos();
+    btn.textContent = '📍 Nearest first';
+    document.getElementById('clearLocBtn').style.display = '';
+    await refresh();
+  } catch (e) {
+    btn.textContent = '📍 Near me';
+    alert('Could not get your location: ' + e.message + '\nYour browser will ask permission — choose "Allow".');
+  }
+}
+
+function clearLocation() {
+  state.pos = null;
+  localStorage.removeItem('klv_pos');
+  document.getElementById('nearMeBtn').textContent = '📍 Near me';
+  document.getElementById('clearLocBtn').style.display = 'none';
+  refresh();
+}
+
+function renderMap() {
+  if (!map) {
+    map = L.map('map').setView([3.1478, 101.6953], 12);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 18, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+    }).addTo(map);
+  }
+  if (state.pos) {
+    if (meMarker) map.removeLayer(meMarker);
+    meMarker = L.circleMarker([state.pos.lat, state.pos.lng], { radius: 9, color: '#fff', weight: 3, fillColor: '#3B82F6', fillOpacity: 1 })
+      .addTo(map).bindPopup('<b>📍 You are here</b>');
+  }
+  markers.forEach(m => map.removeLayer(m)); markers = [];
+  for (const o of current) {
+    const c = CATS[o.category] || CATS.community;
+    const m = L.circleMarker([o.lat, o.lng], { radius: 13, color: '#fff', weight: 2, fillColor: c.color, fillOpacity: .95 })
+      .addTo(map)
+      .bindPopup(`<div style="min-width:190px;font-family:Segoe UI,sans-serif;">
+        <b style="font-size:14px;">${o.org_emoji} ${esc(title(o))}</b><br>
+        <span style="color:#6B7280;font-size:12px;">📍 ${esc(o.area)} · ${fmtDate(o.start_date)}</span><br>
+        ${o.nearest_station ? `<span style="color:#6D28D9;font-size:12px;">🚈 ${esc(o.nearest_station)}</span><br>` : ''}
+        <div style="margin:7px 0 4px;background:#EDE9FE;border-radius:99px;height:6px;"><div style="background:#6D28D9;height:6px;border-radius:99px;width:${fillPct(o)}%;"></div></div>
+        <span style="font-size:11px;color:#6B7280;">${fillPct(o)}% filled · ${o.volunteers_required - o.volunteers_filled} left</span><br>
+        <a href="opportunity.html?id=${o.id}" style="display:inline-block;margin-top:7px;background:#6D28D9;color:#fff;padding:6px 12px;border-radius:8px;font-size:12px;font-weight:700;text-decoration:none;">View & Apply →</a>
+      </div>`);
+    markers.push(m);
+  }
+}
+
+(async () => {
+  const areas = await api('/api/areas');
+  document.getElementById('areaSel').innerHTML = '<option value="">All areas</option>' + areas.map(a => `<option>${esc(a)}</option>`).join('');
+  const lines = ['LRT Kelana Jaya', 'LRT Ampang', 'LRT Sri Petaling', 'MRT Kajang', 'MRT Putrajaya', 'Monorail', 'KTM'];
+  document.getElementById('lineSel').innerHTML = '<option value="">All rail lines</option>' + lines.map(l => `<option value="${l}">🚈 ${l}</option>`).join('');
+  await refresh();
+})();
+</script>
+</body>
+</html>

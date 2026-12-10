@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KLVolunteers.my — Volunteer in Kuala Lumpur</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="icon" type="image/svg+xml" href="img/logo.svg">
+<link rel="manifest" href="manifest.json">
+</head>
+<body>
+<div id="navbar"></div>
+
+<section class="hero">
+  <div class="hero-inner">
+    <h1 id="heroTitle">Volunteer for a better Kuala Lumpur 🇲🇾</h1>
+    <p id="heroSub">Discover real opportunities from verified organizations — food banks, river clean-ups, shelters and classrooms across the city. Track your hours and earn certificates.</p>
+    <div class="btns">
+      <a href="browse.html" class="btn btn-primary" id="heroBtn1">Browse Opportunities</a>
+      <a href="signup.html" class="btn btn-ghost" id="heroBtn2">Become a Volunteer</a>
+    </div>
+  </div>
+</section>
+
+<div class="stats-band" id="statsBand"></div>
+
+<div class="container">
+  <h2 style="margin-bottom:16px;" id="featuredTitle">Featured opportunities</h2>
+  <div class="grid" id="featuredGrid"></div>
+
+  <h2 style="margin:34px 0 16px;" id="howTitle">How it works <span style="color:var(--muted);font-weight:500;font-size:15px;">— the volunteers.ae standard, adapted for KL</span></h2>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;">
+    <div class="stat-card" style="text-align:left;"><div class="stat-num">1️⃣</div><b>Create your profile</b><p style="font-size:13px;color:var(--muted);margin-top:6px;">Skills, interests, age. Under-18? Guardian consent is built in, like the UAE's national platform.</p></div>
+    <div class="stat-card" style="text-align:left;"><div class="stat-num">2️⃣</div><b>Apply & get selected</b><p style="font-size:13px;color:var(--muted);margin-top:6px;">Real quota management — selected or standby list per opportunity.</p></div>
+    <div class="stat-card" style="text-align:left;"><div class="stat-num">3️⃣</div><b>Scan QR at the event</b><p style="font-size:13px;color:var(--muted);margin-top:6px;">Check-in and check-out with your personal QR code. Hours log automatically.</p></div>
+    <div class="stat-card" style="text-align:left;"><div class="stat-num">4️⃣</div><b>Earn certificates</b><p style="font-size:13px;color:var(--muted);margin-top:6px;">Organizations verify your hours; your verified transcript and PDF certificate are issued instantly.</p></div>
+  </div>
+</div>
+
+<footer><div class="container">
+  <div class="cols">
+    <div style="max-width:300px;"><h4>KLVolunteers.my</h4><p>The Kuala Lumpur volunteer platform — connecting volunteers with verified organizations. Demo project inspired by the volunteers.ae national standard.</p></div>
+    <div><h4>Platform</h4><a href="browse.html">Browse</a><a href="verify.html">Verify a certificate</a><a href="org.html">Organization login</a></div>
+    <div><h4>Demo accounts</h4><p>farid@demo.my / demo1234<br>kechara@demo.my / demo1234</p></div>
+  </div>
+</div></footer>
+
+<script src="js/app.js"></script>
+<script>
+navbar('home');
+(async () => {
+  const stats = await api('/api/stats');
+  document.getElementById('statsBand').innerHTML = `
+    <div class="stat-card"><div class="stat-num">${stats.volunteers}</div><div class="stat-label">Registered Volunteers</div></div>
+    <div class="stat-card"><div class="stat-num">${stats.orgs}</div><div class="stat-label">Verified Organizations</div></div>
+    <div class="stat-card"><div class="stat-num">${stats.opportunities}</div><div class="stat-label">Live Opportunities</div></div>
+    <div class="stat-card"><div class="stat-num">${Math.round(stats.hours)}</div><div class="stat-label">Verified Hours</div></div>`;
+
+  const opps = await api('/api/opportunities');
+  document.getElementById('featuredGrid').innerHTML = opps.slice(0, 6).map(oppCard).join('');
+})();
+</script>
+</body>
+</html>

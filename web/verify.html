@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verify Certificate — KLVolunteers.my</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="icon" type="image/svg+xml" href="img/logo.svg">
+<link rel="manifest" href="manifest.json">
+</head>
+<body>
+<div id="navbar"></div>
+<div class="container">
+<div class="form-card">
+  <h2>🔍 Verify a certificate</h2>
+  <p class="sub">Enter the certificate code (e.g. KLV-2026-XXXXXX) to confirm volunteer hours.</p>
+  <div class="field"><label>Certificate code</label><input id="code" placeholder="KLV-2026-..." style="font-family:monospace;"></div>
+  <button class="btn btn-primary" style="width:100%;" onclick="doVerify()">Verify</button>
+  <div id="result" style="margin-top:20px;"></div>
+</div>
+</div>
+<script src="js/app.js"></script>
+<script>
+navbar('verify');
+async function doVerify() {
+  const code = document.getElementById('code').value.trim();
+  const out = document.getElementById('result');
+  try {
+    const r = await api('/api/certificates/' + encodeURIComponent(code) + '/verify');
+    out.innerHTML = `<div class="success-box">✅ <b>Valid certificate.</b><br>
+      <b>${esc(r.full_name)}</b> completed <b>${r.hours} verified hours</b> at ${esc(r.title_en)}.<br>
+      Issued ${new Date(r.issued_at + 'Z').toDateString()} · Code ${r.cert_code}</div>`;
+  } catch (e) {
+    out.innerHTML = `<div class="error-box">❌ Certificate not found. Check the code and try again.</div>`;
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+# Java build output
+backend/classes/
+
+# Node (only used for the e2e test script)
+node_modules/
+
+# OS junk
+Thumbs.db
+.DS_Store
+desktop.ini
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Data files are COMMITTED on purpose (demo data so the repo runs out of the box).
+# Uncomment to ignore runtime changes instead:
+# data/applications.txt
+# data/attendance.txt
+# data/certificates.txt

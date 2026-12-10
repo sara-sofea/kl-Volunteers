@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Organization Dashboard — KLVolunteers.my</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="icon" type="image/svg+xml" href="img/logo.svg">
+<link rel="manifest" href="manifest.json">
+</head>
+<body>
+<div id="navbar"></div>
+<div class="container" id="main"></div>
+<script src="js/app.js"></script>
+<script>
+navbar('org');
+const org = currentUser();
+
+if (org && currentRole() === 'org') {
+  renderDashboard();
+} else {
+  document.getElementById('main').innerHTML = `
+  <div class="form-card">
+    <h2>Organization login</h2>
+    <p class="sub">Verified organizations post opportunities, manage volunteers and verify hours.</p>
+    <div id="err" class="error-box" style="display:none;"></div>
+    <div class="field"><label>Email</label><input type="email" id="email" placeholder="org@example.com"></div>
+    <div class="field"><label>Password</label><input type="password" id="password"></div>
+    <button class="btn btn-primary" style="width:100%;" onclick="doOrgLogin()">Log In</button>
+    <p style="text-align:center;margin-top:14px;font-size:14px;"><a href="#" onclick="toggleRegister()">Register a new organization →</a></p>
+    <p style="text-align:center;margin-top:18px;font-size:12px;color:var(--muted);">Demo orgs: kechara@demo.my, spca@demo.my, art@demo.my — password demo1234</p>
+  </div>
+
+  <div class="form-card" id="regCard" style="display:none;">
+    <h2>Register your organization</h2>
+    <p class="sub">Applications are reviewed before approval (up to 5 working days) — the volunteers.ae verification model.</p>
+    <div id="err2" class="error-box" style="display:none;"></div>
+    <div class="field"><label>Organization name</label><input id="r_name"></div>
+    <div class="field"><label>Type</label><select id="r_type"><option>NGO</option><option>Foundation</option><option>Government</option><option>Community Group</option><option>Social Enterprise</option></select></div>
+    <div class="field"><label>Category</label><select id="r_cat"><option value="community">Community</option><option value="environment">Environment</option><option value="education">Education</option><option value="health">Health</option><option value="animals">Animals</option><option value="food">Food Security</option></select></div>
+    <div class="field"><label>Registration / license number</label><input id="r_license" placeholder="e.g. ROS-XXXX"></div>
+    <div class="field"><label>Description</label><input id="r_desc" placeholder="What does your organization do?"></div>
+    <div class="field"><label>Email</label><input type="email" id="r_email"></div>
+    <div class="field"><label>Password</label><input type="password" id="r_pass"></div>
+    <div class="field"><label>Contact person</label><input id="r_contact"></div>
+    <div class="field"><label>Contact phone</label><input id="r_phone"></div>
+    <button class="btn btn-primary" style="width:100%;" onclick="doOrgRegister()">Submit for Review</button>
+  </div>`;
+}
+
+async function doOrgLogin() {
+  try {
+    const r = await api('/api/auth/org/login', {
+      method: 'POST',
+      body: JSON.stringify({ email: document.getElementById('email').value, password: document.getElementById('password').value })
+    });
+    setSession(r.token, r.organization, 'org');
+    location.href = 'org.html';
+  } catch (e) { const el = document.getElementById('err'); el.textContent = e.message; el.style.display = ''; }
+}
+function toggleRegister() {
+  const rc = document.getElementById('regCard');
+  rc.style.display = rc.style.display === 'none' ? '' : 'none';
+}
+async function doOrgRegister() {
+  const f = id => document.getElementById(id).value;
+  try {
+    const r = await api('/api/auth/org/register', {
+      method: 'POST',
+      body: JSON.stringify({
+        name_en: f('r_name'), org_type: f('r_type'), category: f('r_cat'),
+        license_no: f('r_license'), description_en: f('r_desc'),
+        email: f('r_email'), password: f('r_pass'),
+        contact_person: f('r_contact'), contact_phone: f('r_phone'),
+      })
+    });
+    alert(r.message); toggleRegister();
+  } catch (e) { const el = document.getElementById('err2'); el.textContent = e.message; el.style.display = ''; }
+}
+
+async function renderDashboard() {
+  const { opportunities, applications } = await api('/api/org/dashboard');
+  const pendingHours = applications.filter(a => a.att_id && !a.verified_by_org);
+
+  document.getElementById('main').innerHTML = `
+  <h1 style="margin-bottom:6px;">${org.logo_emoji || '🏢'} ${esc(org.name_en)} ${org.verified_badge ? '✅' : ''}</h1>
+  <p style="color:var(--muted);margin-bottom:24px;">${esc(org.description_en || '')}</p>
+
+  <div class="tabs">
+    <div class="tab active" onclick="showTab('opps', this)">📋 My Opportunities (${opportunities.length})</div>
+    <div class="tab" onclick="showTab('apps', this)">👥 Applicants (${applications.length})</div>
+    <div class="tab" onclick="showTab('verify', this)">⏱ Verify Hours (${pendingHours.length})</div>
+    <div class="tab" onclick="showTab('post', this)">➕ Post Opportunity</div>
+  </div>
+
+  <div id="tab-opps">
+    <table><tr><th>Opportunity</th><th>Date</th><th>Quota</th><th>Standby</th><th>Status</th></tr>
+    ${opportunities.map(o => `<tr>
+      <td><b>${esc(o.title_en)}</b><br><span style="font-size:12px;color:var(--muted);">📍 ${esc(o.area)} · 🚈 ${esc(o.nearest_station || '')}</span></td>
+      <td>${o.start_date}<br><span style="font-size:12px;color:var(--muted);">${o.start_time}–${o.end_time}</span></td>
+      <td>${o.volunteers_filled}/${o.volunteers_required}</td>
+      <td>${o.backup_filled}/${o.backup_required}</td>
+      <td><span class="status ${o.status}">${o.status}</span></td>
+    </tr>`).join('') || '<tr><td colspan="5" class="empty">No opportunities yet</td></tr>'}
+    </table>
+  </div>
+
+  <div id="tab-apps" style="display:none;">
+    <table><tr><th>Volunteer</th><th>Opportunity</th><th>Status</th><th>Hours</th></tr>
+    ${applications.map(a => `<tr>
+      <td><b>${esc(a.full_name)}</b> ${a.is_minor ? '<span class="badge wc" title="Minor with guardian consent">🛡 minor</span>' : ''}<br><span style="font-size:12px;color:var(--muted);">${esc(a.email)}</span></td>
+      <td>${esc(a.title_en)}</td>
+      <td><span class="status ${a.status}">${a.status}</span></td>
+      <td>${a.verified_by_org ? a.hours + 'h ✅' : a.hours ? a.hours + 'h ⏳' : '—'}</td>
+    </tr>`).join('') || '<tr><td colspan="4" class="empty">No applicants yet</td></tr>'}
+    </table>
+  </div>
+
+  <div id="tab-verify" style="display:none;">
+    ${pendingHours.length ? `
+    <p style="margin-bottom:12px;color:var(--muted);font-size:14px;">Volunteers who completed their shift are waiting for hour verification. Verify to credit their hours and issue their certificate.</p>
+    <table><tr><th>Volunteer</th><th>Opportunity</th><th>Completed hours</th><th></th></tr>
+    ${pendingHours.map(a => `<tr>
+      <td><b>${esc(a.full_name)}</b></td>
+      <td>${esc(a.title_en)}</td>
+      <td><b>${a.hours}h</b> (check-in → check-out recorded)</td>
+      <td><button class="btn btn-green" style="padding:7px 14px;font-size:13px;" onclick="verifyHours(${a.att_id})">✅ Verify & Issue Certificate</button></td>
+    </tr>`).join('')}
+    </table>` : `<div class="empty"><div class="big">✅</div>All hours verified. Scan volunteer QR codes during events to record attendance.</div>`}
+  </div>
+
+  <div id="tab-post" style="display:none;">
+    <div class="side-card" style="max-width:640px;">
+      <h3 style="margin-bottom:14px;">Post a new opportunity</h3>
+      <div class="field"><label>Title (English)</label><input id="p_title"></div>
+      <div class="field"><label>Title (Bahasa Malaysia)</label><input id="p_title_bm"></div>
+      <div class="field"><label>Category</label><select id="p_cat">${Object.entries(CATS).map(([v, c]) => `<option value="${v}">${c.emoji} ${c.en}</option>`).join('')}</select></div>
+      <div class="field"><label>KL area</label><select id="p_area"><option>Bukit Bintang</option><option>Bangsar</option><option>Chow Kit</option><option>Sentul</option><option>Pudu</option><option>Ampang</option><option>Imbi</option><option>Mid Valley</option><option>Chan Sow Lin</option><option>Titiwangsa</option><option>Taman Melawati</option></select></div>
+      <div class="field"><label>Address</label><input id="p_addr"></div>
+      <div class="field"><label>Nearest rail station</label><input id="p_station" placeholder="e.g. Bangsar LRT"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div class="field"><label>Start date</label><input type="date" id="p_start"></div>
+        <div class="field"><label>End date</label><input type="date" id="p_end"></div>
+        <div class="field"><label>Start time</label><input id="p_stime" value="09:00"></div>
+        <div class="field"><label>End time</label><input id="p_etime" value="13:00"></div>
+        <div class="field"><label>Volunteers required</label><input type="number" id="p_req" value="10"></div>
+        <div class="field"><label>Standby quota</label><input type="number" id="p_bak" value="2"></div>
+        <div class="field"><label>Min age</label><input type="number" id="p_minage" value="12"></div>
+        <div class="field"><label>Max age</label><input type="number" id="p_maxage" value="99"></div>
+      </div>
+      <div style="display:flex;gap:18px;margin:8px 0 14px;flex-wrap:wrap;">
+        <label style="font-size:13px;font-weight:600;"><input type="checkbox" id="p_wc"> ♿ Wheelchair accessible</label>
+        <label style="font-size:13px;font-weight:600;"><input type="checkbox" id="p_fam"> 👨‍👩‍👧 Family-friendly</label>
+        <label style="font-size:13px;font-weight:600;"><input type="checkbox" id="p_virt"> 💻 Virtual</label>
+      </div>
+      <button class="btn btn-primary" style="width:100%;" onclick="postOpp()">Publish Opportunity</button>
+    </div>
+  </div>
+
+  <p style="margin-top:26px;"><button class="btn btn-ghost" onclick="logout()">Log out</button></p>`;
+
+  window.showTab = (which, el) => {
+    document.querySelectorAll('.tab').forEach(x => x.className = 'tab');
+    el.className = 'tab active';
+    ['opps', 'apps', 'verify', 'post'].forEach(k => document.getElementById('tab-' + k).style.display = k === which ? '' : 'none');
+  };
+  window.logout = () => { clearSession(); location.href = 'index.html'; };
+}
+
+async function verifyHours(attId) {
+  try {
+    const r = await api('/api/attendance/verify', { method: 'POST', body: JSON.stringify({ attendance_id: attId }) });
+    alert(r.message);
+    location.reload();
+  } catch (e) { alert(e.message); }
+}
+
+async function postOpp() {
+  const f = id => document.getElementById(id).value;
+  try {
+    const r = await api('/api/org/opportunities', {
+      method: 'POST',
+      body: JSON.stringify({
+        title_en: f('p_title'), title_bm: f('p_title_bm'), category: f('p_cat'), area: f('p_area'),
+        address: f('p_addr'), nearest_station: f('p_station'),
+        start_date: f('p_start'), end_date: f('p_end') || f('p_start'),
+        start_time: f('p_stime'), end_time: f('p_etime'),
+        volunteers_required: +f('p_req'), backup_required: +f('p_bak'),
+        min_age: +f('p_minage'), max_age: +f('p_maxage'),
+        wheelchair_accessible: document.getElementById('p_wc').checked,
+        family_friendly: document.getElementById('p_fam').checked,
+        virtual_event: document.getElementById('p_virt').checked,
+      })
+    });
+    alert(r.message);
+    location.reload();
+  } catch (e) { alert(e.message); }
+}
+</script>
+</body>
+</html>

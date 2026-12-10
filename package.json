@@ -1,0 +1,11 @@
+{
+  "name": "klvolunteers",
+  "version": "2.0.0",
+  "description": "KLVolunteers.my — pure Java backend + web frontend (hackathon submission)",
+  "scripts": {
+    "start": "java -cp backend/classes klvolunteers.Server",
+    "compile": "javac -encoding UTF-8 -d backend/classes backend/java/klvolunteers/*.java",
+    "e2e": "node test-e2e.mjs"
+  },
+  "license": "ISC"
+}

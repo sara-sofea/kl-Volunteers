@@ -1,0 +1,12 @@
+{
+  "name": "KLVolunteers.my",
+  "short_name": "KLVolunteers",
+  "description": "Volunteer in Kuala Lumpur — verified organizations, hours tracking and certificates.",
+  "start_url": "/index.html",
+  "display": "standalone",
+  "background_color": "#0EA5E9",
+  "theme_color": "#1E3A8A",
+  "icons": [
+    { "src": "img/logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
