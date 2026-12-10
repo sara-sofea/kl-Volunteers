@@ -58,6 +58,18 @@ async function api(path, opts = {}) {
   if (tok) headers.Authorization = 'Bearer ' + tok;
   const res = await fetch(API + path, { ...opts, headers });
   const data = await res.json().catch(() => ({}));
+
+  // Any 401 means the session is expired/invalid: log the user out and send
+  // them to the login page (with a way back) instead of showing broken pages.
+  if (res.status === 401 && tok) {
+    clearSession();
+    if (!location.pathname.endsWith('login.html')) {
+      const next = encodeURIComponent(location.pathname.split('/').pop() + location.search);
+      location.href = 'login.html?next=' + next + '&expired=1';
+      return new Promise(() => {}); // halt the calling code; redirect is in flight
+    }
+  }
+
   if (!res.ok) throw new Error(data.error || res.statusText);
   return data;
 }

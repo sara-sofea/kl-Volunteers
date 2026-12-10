@@ -36,12 +36,18 @@ public class TokenRegistry {
         return token;
     }
 
+    /**
+     * Verify a token and RENEW it (sliding expiration): every authenticated
+     * request pushes the expiry window 7 days into the future, so active
+     * users never get logged out mid-session. Only inactive tokens expire.
+     */
     public synchronized Session verify(String token) {
         if (token == null) return null;
         long now = System.currentTimeMillis();
         for (int i = 0; i < count; i++) {
             if (tokens[i].equals(token)) {
                 if (now - issuedAt[i] > SEVEN_DAYS_MS) { removeAt(i); return null; }
+                issuedAt[i] = now;   // sliding renewal — token refreshed on use
                 return new Session(userIds[i], roles[i]);
             }
         }
