@@ -12,6 +12,40 @@
 body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); }
 a { color: var(--purple); text-decoration: none; }
 
+/* ============ Page & element transitions ============ */
+/* page load: smooth fade + slight rise, runs once when the site opens */
+@keyframes klv-page-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: none; }
+}
+body { animation: klv-page-in .45s ease-out both; }
+
+/* every card, form and side panel rises into place with a gentle stagger */
+@keyframes klv-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: none; }
+}
+.card, .form-card, .side-card, .stat-card {
+  animation: klv-rise .5s ease-out both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+/* stagger grid children (cards appear one after another) */
+.grid > .card:nth-child(1) { animation-delay: 0.03s; }
+.grid > .card:nth-child(2) { animation-delay: 0.09s; }
+.grid > .card:nth-child(3) { animation-delay: .15s; }
+.grid > .card:nth-child(4) { animation-delay: .21s; }
+.grid > .card:nth-child(5) { animation-delay: .27s; }
+.grid > .card:nth-child(6) { animation-delay: .33s; }
+.grid > .card:nth-child(n+7) { animation-delay: .39s; }
+
+/* hero and stats band get their own softer entrance */
+.hero, .stats-band { animation: klv-rise .55s ease-out .08s both; }
+
+/* respect users who prefer no motion */
+@media (prefers-reduced-motion: reduce) {
+  body, .card, .form-card, .side-card, .stat-card, .hero, .stats-band { animation: none; }
+}
+
 .navbar { background: #fff; border-bottom: 1px solid #E5E7EB; position: sticky; top: 0; z-index: 100; }
 .nav-inner { max-width: 1150px; margin: 0 auto; padding: 14px 20px; display: flex; align-items: center; gap: 18px; }
 .brand { font-weight: 800; font-size: 20px; color: var(--purple); display: flex; align-items: center; gap: 8px; }
@@ -62,7 +96,7 @@ select:focus, input:focus { outline: 2px solid var(--purple-light); border-color
 /* Cards */
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 18px; }
 .card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; display: flex; flex-direction: column; transition: .18s; border: 1px solid transparent; }
-.card:hover { transform: translateY(-3px); border-color: var(--purple-light); }
+.card:hover { transform: translateY(-5px); border-color: var(--purple-light); box-shadow: 0 6px 22px rgba(109,40,217,.14); }
 .card-head { height: 110px; display: flex; align-items: center; justify-content: center; font-size: 44px; background: var(--purple-faint); position: relative; }
 .card-head .cat-pill { position: absolute; top: 10px; left: 12px; color: #fff; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; text-transform: capitalize; }
 .card-body { padding: 16px 18px 18px; flex: 1; display: flex; flex-direction: column; gap: 8px; }
