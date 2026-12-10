@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 140" width="400" height="140">
+  <!-- Education: books, pencil & graduation cap -->
+  <rect width="400" height="140" fill="#EFF6FF"/>
+  <circle cx="46" cy="40" r="20" fill="#DBEAFE"/>
+  <circle cx="356" cy="100" r="16" fill="#DBEAFE"/>
+  <!-- open book -->
+  <path d="M120 78 q40 -16 80 0 v36 q-40 -16 -80 0 z" fill="#2563EB"/>
+  <path d="M200 78 q40 -16 80 0 v36 q-40 -16 -80 0 z" fill="#3B82F6"/>
+  <line x1="200" y1="78" x2="200" y2="114" stroke="#1D4ED8" stroke-width="4"/>
+  <g stroke="#BFDBFE" stroke-width="3" stroke-linecap="round">
+    <line x1="140" y1="84" x2="172" y2="84"/><line x1="140" y1="94" x2="166" y2="94"/>
+    <line x1="228" y1="84" x2="260" y2="84"/><line x1="234" y1="94" x2="260" y2="94"/>
+  </g>
+  <!-- graduation cap -->
+  <path d="M60 62 L110 46 L160 62 L110 78 z" fill="#1E40AF"/>
+  <path d="M84 70 v16 q26 12 52 0 v-16" fill="#3B82F6"/>
+  <line x1="152" y1="64" x2="152" y2="92" stroke="#1E40AF" stroke-width="3"/>
+  <circle cx="152" cy="96" r="5" fill="#F59E0B"/>
+  <!-- pencil -->
+  <g transform="rotate(38 320 60)">
+    <rect x="310" y="30" width="14" height="52" rx="2" fill="#F59E0B"/>
+    <rect x="310" y="26" width="14" height="8" fill="#FBBF24"/>
+    <path d="M310 82 l7 14 l7 -14 z" fill="#FCC7A1"/>
+    <path d="M313 90 l4 6 l4 -6 z" fill="#1F2937"/>
+  </g>
+  <!-- lightbulb idea -->
+  <circle cx="330" cy="46" r="12" fill="#FDE68A"/>
+  <path d="M325 60 h10 M326 66 h8" stroke="#F59E0B" stroke-width="3" stroke-linecap="round"/>
+</svg>

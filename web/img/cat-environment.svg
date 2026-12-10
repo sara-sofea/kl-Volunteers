@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 140" width="400" height="140">
+  <!-- Environment: river & trees -->
+  <rect width="400" height="140" fill="#F0FDF4"/>
+  <circle cx="350" cy="38" r="22" fill="#BBF7D0"/>
+  <circle cx="358" cy="30" r="18" fill="#DCFCE7"/>
+  <!-- sun rays -->
+  <g stroke="#4ADE80" stroke-width="4" stroke-linecap="round">
+    <line x1="350" y1="6" x2="350" y2="14"/><line x1="326" y1="38" x2="318" y2="38"/>
+    <line x1="374" y1="38" x2="382" y2="38"/>
+  </g>
+  <!-- big tree -->
+  <rect x="78" y="80" width="10" height="34" rx="4" fill="#166534"/>
+  <circle cx="83" cy="70" r="26" fill="#22C55E"/>
+  <circle cx="62" cy="80" r="18" fill="#16A34A"/>
+  <circle cx="104" cy="80" r="18" fill="#16A34A"/>
+  <!-- small tree -->
+  <rect x="150" y="92" width="7" height="24" rx="3" fill="#166534"/>
+  <circle cx="153" cy="86" r="16" fill="#4ADE80"/>
+  <!-- river -->
+  <path d="M0 112 q60 -14 120 0 q60 14 120 0 q60 -14 120 0 q20 4 40 2 v30 H0 z" fill="#38BDF8"/>
+  <path d="M40 118 q30 -8 60 0 M200 122 q30 -8 60 0 M300 116 q30 -8 60 0" stroke="#7DD3FC" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <!-- leaf -->
+  <path d="M250 40 q20 -18 36 0 q-16 20 -36 0 z" fill="#16A34A"/>
+  <line x1="252" y1="44" x2="284" y2="40" stroke="#166534" stroke-width="2.5"/>
+  <path d="M272 32 q20 -16 34 0 q-14 18 -34 0 z" fill="#4ADE80"/>
+  <!-- fish in river -->
+  <path d="M120 126 q10 -8 20 0 q-10 8 -20 0 z" fill="#fff"/>
+  <circle cx="127" cy="126" r="1.6" fill="#166534"/>
+</svg>
