@@ -98,7 +98,7 @@ function oppCard(o) {
   return `
   <a class="card" href="opportunity.html?id=${o.id}">
     <div class="card-head" style="background:${c.color}18;">
-      <img class="card-art" src="img/cat-${o.category || 'community'}.svg" alt="" loading="lazy">
+      <span>${o.org_emoji || c.emoji}</span>
       <span class="cat-pill" style="background:${c.color};">${c.emoji} ${c[LANG]}</span>
     </div>
     <div class="card-body">
